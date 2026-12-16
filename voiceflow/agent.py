@@ -168,8 +168,11 @@ async def action(s: Turn):
     if intent == "pick_slot":
         selection = q.lower().strip(" .!?").removeprefix("option ")
         names = ["first", "second", "third", "fourth", "fifth", "sixth"]
+        spoken = ["one", "two", "three", "four", "five", "six"]
         if selection.isdigit():
             idx = int(selection) - 1
+        elif selection in spoken:
+            idx = spoken.index(selection)
         elif selection in names:
             idx = names.index(selection)
         else:

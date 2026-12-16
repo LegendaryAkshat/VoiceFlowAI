@@ -35,8 +35,8 @@ def redact(text: str) -> str:
 
 
 def order_number(text: str) -> str | None:
-    match = re.search(r"\b(\d{4})\b", text)
-    return match[1] if match else None
+    match = re.search(r"(?<!\d)(\d[ ,]?\d[ ,]?\d[ ,]?\d)(?!\d)", text)
+    return re.sub(r"\D", "", match[1]) if match else None
 
 
 def route(text: str, state: dict, model=None) -> str:
@@ -62,15 +62,16 @@ def route(text: str, state: dict, model=None) -> str:
         "start over",
     }:
         return "abort"
-    if pending in ("confirm_claim", "confirm_booking", "confirm_cancel") and q in {
-        "yes",
-        "yes please",
-        "confirm",
-        "confirm booking",
-        "confirm claim",
-        "confirm cancellation",
-    }:
-        return pending
+    confirmations = {
+        "confirm_booking": "confirm booking",
+        "confirm_claim": "confirm claim",
+        "confirm_cancel": "confirm cancellation",
+    }
+    if pending in confirmations:
+        if q in {"yes", "yes please", "confirm", confirmations[pending]}:
+            return pending
+        if q in confirmations.values():
+            return "abort"
     if re.search(
         r"(my requests|ticket|case status|claim status|my claims|my appointments|status of my claim|existing booking)",
         q,
@@ -80,7 +81,10 @@ def route(text: str, state: dict, model=None) -> str:
         return "cancel_booking" if "cancel" in q else "move"
     if pending == "pick_slot" and (
         q in [s.lower() for s in state["options"]]
-        or re.fullmatch(r"(?:option )?([1-6]|first|second|third|fourth|fifth|sixth)", q)
+        or re.fullmatch(
+            r"(?:option )?([1-6]|first|second|third|fourth|fifth|sixth|one|two|three|four|five|six)",
+            q,
+        )
     ):
         return "pick_slot"
     if re.search(
@@ -100,12 +104,13 @@ def route(text: str, state: dict, model=None) -> str:
         q,
     ):
         if re.search(
-            r"\b(policy|long|cover|coverage|terms|include|period|what is|length)\b", q
+            r"\b(policy|long|cover|coverage|terms|include|period|what is|length|limited)\b", q
         ) and not order_number(q):
             return "knowledge"
         return "warranty"
     if re.search(
-        r"\b(track|tracking|order|parcel|shipment|package|arrive|shipped)\b", q
+        r"\b(track|tracking|orders?|parcel|shipment|package|arrive|shipped|where is my delivery)\b",
+        q,
     ) or order_number(q):
         return "track"
     if q in ("hi", "hello", "hey", "help", "thanks", "thank you", "what can you do"):
