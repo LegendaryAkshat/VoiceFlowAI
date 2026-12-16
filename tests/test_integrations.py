@@ -4,8 +4,9 @@ from uuid import uuid4
 from voiceflow.agent import Support, workflow
 from voiceflow.config import Settings
 from voiceflow.db import Thread
-from voiceflow.knowledge import Evidence, compose, retrieve
-from voiceflow.routing import Prediction, chat_model
+from voiceflow.knowledge import compose, retrieve
+from voiceflow.outputs import Evidence, Prediction
+from voiceflow.routing import chat_model
 
 
 def test_evidence_selection_resists_fabricated_indexes(store):

@@ -1,12 +1,20 @@
 """Shared schema. A synthetic customer owns exactly one isolated support thread."""
 
+import sys
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from secrets import token_hex
 
-from pgvector.sqlalchemy import Vector
 from sqlalchemy import JSON, ForeignKey, UniqueConstraint, create_engine, event, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
+
+
+def embedding_type():
+    if sys.platform == "emscripten":
+        return JSON
+    from pgvector.sqlalchemy import Vector
+
+    return Vector(384).with_variant(JSON, "sqlite")
 
 
 def key() -> str:
@@ -47,7 +55,7 @@ class Article(Base):
     title: Mapped[str]
     body: Mapped[str]
     keywords: Mapped[str]
-    embedding: Mapped[list[float]] = mapped_column(Vector(384).with_variant(JSON, "sqlite"))
+    embedding: Mapped[list[float]] = mapped_column(embedding_type())
 
 
 class Case(Base):

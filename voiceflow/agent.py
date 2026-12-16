@@ -4,17 +4,18 @@ import asyncio
 import logging
 import time
 from datetime import datetime
-from typing import TypedDict
+from typing import TYPE_CHECKING, TypedDict
 
-from langgraph.graph import END, START, StateGraph
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .actions import IST, call
-from .config import Settings
+
+if TYPE_CHECKING:
+    from .config import Settings
 from .db import Case, Message, Order, Store, Thread, audit
-from .knowledge import PRODUCTS, Evidence, compose, retrieve
-from .routing import Prediction, chat_model, order_number, redact, route
+from .knowledge import PRODUCTS, compose, retrieve
+from .routing import chat_model, order_number, redact, route
 
 SUGGESTIONS = [
     "Browse products",
@@ -36,6 +37,7 @@ class Turn(TypedDict, total=False):
     options: list[str]
     sources: list[str]
     valid: bool
+    direct: bool
 
 
 def reply(text, choices=None, **state):
@@ -73,7 +75,9 @@ def knowledge(s: Turn, generator=None):
 
 
 async def escalation(s: Turn):
-    result = await call(s["db"], s["thread"], "escalate", reason=s["query"][:180])
+    result = await call(
+        s["db"], s["thread"], "escalate", direct=s.get("direct", False), reason=s["query"][:180]
+    )
     return reply(result["text"])
 
 
@@ -81,7 +85,7 @@ async def action(s: Turn):
     db, thread, q, ctx, intent = s["db"], s["thread"], s["query"], s["context"], s["intent"]
 
     async def tool(name, **args):
-        return await call(db, thread, name, **args)
+        return await call(db, thread, name, direct=s.get("direct", False), **args)
 
     if intent == "abort":
         return reply("Okay, I’ve discarded that request. No changes were made.", SUGGESTIONS)
@@ -214,7 +218,37 @@ def validate(s: Turn):
     return {"valid": True}
 
 
+def route_turn(s: Turn, classifier=None):
+    intent = route(s["query"], s["context"], classifier)
+    node = "action"
+    if intent in ("hello", "knowledge", "unknown", "blocked"):
+        node = "knowledge"
+    elif intent == "human":
+        node = "escalation"
+    return {"intent": intent, "node": node}
+
+
+class BrowserWorkflow:
+    """Execute the same nodes in the single-threaded WebAssembly event loop."""
+
+    async def ainvoke(self, state: Turn):
+        state.update(route_turn(state))
+        state["direct"] = True
+        if state["node"] == "knowledge":
+            state.update(knowledge(state))
+        elif state["node"] == "escalation":
+            state.update(await escalation(state))
+        else:
+            state.update(await action(state))
+        state.update(validate(state))
+        return state
+
+
 def workflow(model):
+    from langgraph.graph import END, START, StateGraph
+
+    from .outputs import Evidence, Prediction
+
     classifier = model.with_structured_output(Prediction) if model else None
     generator = model.with_structured_output(Evidence) if model else None
 
@@ -222,13 +256,7 @@ def workflow(model):
         return knowledge(s, generator)
 
     def router(s: Turn):
-        intent = route(s["query"], s["context"], classifier)
-        node = "action"
-        if intent in ("hello", "knowledge", "unknown", "blocked"):
-            node = "knowledge"
-        elif intent == "human":
-            node = "escalation"
-        return {"intent": intent, "node": node}
+        return route_turn(s, classifier)
 
     graph = StateGraph(Turn)
     graph.add_node("route", router)
@@ -243,10 +271,13 @@ def workflow(model):
 
 
 class Support:
-    def __init__(self, store: Store, settings: Settings):
+    def __init__(self, store: Store, settings: "Settings | None"):
         self.store = store
-        self.graph = workflow(chat_model(settings))
         self.tracer = None
+        if settings is None:
+            self.graph = BrowserWorkflow()
+            return
+        self.graph = workflow(chat_model(settings))
         if settings.langfuse_public_key and settings.langfuse_secret_key:
             from langfuse import Langfuse
 
@@ -257,6 +288,9 @@ class Support:
             )
 
     def turn(self, thread_id: str, text: str, request_id: str, channel: str = "chat") -> str:
+        return asyncio.run(self.aturn(thread_id, text, request_id, channel))
+
+    async def aturn(self, thread_id: str, text: str, request_id: str, channel: str = "chat") -> str:
         started = time.perf_counter()
         query = redact(" ".join(text.split()))
         if not 1 <= len(query) <= 1000:
@@ -285,10 +319,8 @@ class Support:
             if thread.status != "active":
                 audit(db, thread, "customer", "handoff.message", channel=channel)
                 return ""
-            result = asyncio.run(
-                self.graph.ainvoke(
-                    {"db": db, "thread": thread, "query": query, "context": thread.state}
-                )
+            result = await self.graph.ainvoke(
+                {"db": db, "thread": thread, "query": query, "context": thread.state}
             )
             thread.state = result["context"]
             meta = {

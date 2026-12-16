@@ -4,11 +4,10 @@ import json
 import logging
 import math
 import re
+import sys
 from collections import Counter
 from hashlib import blake2b
 
-from langchain_core.embeddings import Embeddings
-from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -74,6 +73,12 @@ def words(text: str) -> list[str]:
     return [w.removesuffix("s") for w in re.findall("[a-z0-9]+", text.lower()) if w not in STOP]
 
 
+if sys.platform == "emscripten":
+    Embeddings = object
+else:
+    from langchain_core.embeddings import Embeddings
+
+
 class CatalogEmbeddings(Embeddings):
     """Normalized feature hashing, with catalog synonyms instead of a model download."""
 
@@ -134,12 +139,6 @@ def retrieve(db: Session, query: str, product: str | None = None) -> list[Articl
     ):
         return sorted([a for a in articles if a.slug in PRODUCTS], key=lambda a: a.slug)
     return []
-
-
-class Evidence(BaseModel):
-    """Select verbatim evidence for a concise answer, without inventing specifications."""
-
-    sentence_ids: list[int]
 
 
 def compose(query: str, docs: list[Article], generator=None) -> tuple[str, list[str]]:

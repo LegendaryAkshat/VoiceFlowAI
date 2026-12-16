@@ -4,8 +4,6 @@ from datetime import datetime, timedelta
 from secrets import token_hex
 from zoneinfo import ZoneInfo
 
-from mcp.server.fastmcp import FastMCP
-from mcp.shared.memory import create_connected_server_and_client_session
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -66,8 +64,8 @@ def slots(db: Session) -> list[str]:
     ][:6]
 
 
-def service(db: Session, thread: Thread) -> FastMCP:
-    server = FastMCP("VoiceFlow service desk", log_level="WARNING")
+def business_tools(db: Session, thread: Thread):
+    """Bind customer identity before exposing tools to either runtime."""
     owned = Case.thread_id == thread.id
 
     def new_case(kind, subject, status, **fields):
@@ -84,7 +82,6 @@ def service(db: Session, thread: Thread) -> FastMCP:
         audit(db, thread, "agent", "case.created", case_id=case.id, kind=kind, status=status)
         return case.id
 
-    @server.tool()
     def track_order(number: str) -> dict[str, object]:
         """Fetch an order owned by the current customer."""
         order = db.get(Order, (thread.id, number))
@@ -99,7 +96,6 @@ def service(db: Session, thread: Thread) -> FastMCP:
             "until": order.warranty_until,
         }
 
-    @server.tool()
     def submit_claim(number: str, problem: str) -> dict[str, object]:
         """Submit an eligible manufacturing issue for manual review."""
         order = db.get(Order, (thread.id, number))
@@ -125,12 +121,10 @@ def service(db: Session, thread: Thread) -> FastMCP:
             "text": f"Warranty claim {ref} is pending specialist review. I’ll post their decision here."
         }
 
-    @server.tool()
     def available_slots() -> dict[str, object]:
         """Return the next six open service appointments in India time."""
         return {"slots": slots(db)}
 
-    @server.tool()
     def reserve(slot: str, replace: str = "") -> dict[str, object]:
         """Atomically reserve an offered slot, optionally moving an existing booking."""
         existing = db.scalar(select(Case).where(owned, Case.slot.is_not(None)))
@@ -155,7 +149,6 @@ def service(db: Session, thread: Thread) -> FastMCP:
             "text": f"Appointment {ref} confirmed for {slot}. Bring your device and invoice to the Indiranagar service desk in Bengaluru."
         }
 
-    @server.tool()
     def cancel_booking(reference: str) -> dict[str, object]:
         """Cancel the customer's active reservation."""
         case = db.scalar(select(Case).where(owned, Case.id == reference, Case.slot.is_not(None)))
@@ -165,7 +158,6 @@ def service(db: Session, thread: Thread) -> FastMCP:
         audit(db, thread, "agent", "appointment.cancelled", case_id=case.id)
         return {"text": f"Appointment {reference} has been cancelled."}
 
-    @server.tool()
     def escalate(reason: str) -> dict[str, object]:
         """Pause automation and route this conversation to the operator queue."""
         thread.status = "waiting"
@@ -174,7 +166,6 @@ def service(db: Session, thread: Thread) -> FastMCP:
             "text": f"I’ve passed this conversation to a human specialist ({ref}). You can add details here while you wait."
         }
 
-    @server.tool()
     def requests() -> dict[str, object]:
         """List case references, status and specialist notes."""
         items = db.scalars(select(Case).where(owned).order_by(Case.created.desc()).limit(12))
@@ -183,13 +174,37 @@ def service(db: Session, thread: Thread) -> FastMCP:
         ]
         return {"text": "\n\n".join(lines) or "You have no requests yet."}
 
-    return server
+    return {
+        fn.__name__: fn
+        for fn in (
+            track_order,
+            submit_claim,
+            available_slots,
+            reserve,
+            cancel_booking,
+            escalate,
+            requests,
+        )
+    }
 
 
-async def call(db: Session, thread: Thread, tool: str, **arguments) -> dict[str, object]:
-    async with create_connected_server_and_client_session(service(db, thread)) as client:
-        result = await client.call_tool(tool, arguments)
-        if result.isError or result.structuredContent is None:
-            raise RuntimeError(f"Tool failed: {tool}")
-        audit(db, thread, "agent", "tool.called", tool=tool)
-        return result.structuredContent
+async def call(
+    db: Session, thread: Thread, tool: str, *, direct=False, **arguments
+) -> dict[str, object]:
+    tools = business_tools(db, thread)
+    if direct:
+        data = tools[tool](**arguments)
+    else:
+        from mcp.server.fastmcp import FastMCP
+        from mcp.shared.memory import create_connected_server_and_client_session
+
+        server = FastMCP("VoiceFlow service desk", log_level="WARNING")
+        for func in tools.values():
+            server.add_tool(func)
+        async with create_connected_server_and_client_session(server) as client:
+            result = await client.call_tool(tool, arguments)
+            if result.isError or result.structuredContent is None:
+                raise RuntimeError(f"Tool failed: {tool}")
+            data = result.structuredContent
+    audit(db, thread, "agent", "tool.called", tool=tool)
+    return data

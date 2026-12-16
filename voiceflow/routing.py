@@ -2,20 +2,13 @@
 
 import logging
 import re
-from typing import Literal
+from typing import TYPE_CHECKING
 
-from pydantic import BaseModel
-
-from .config import Settings
-
-Intent = Literal["knowledge", "track", "warranty", "book", "human", "requests", "unknown"]
+if TYPE_CHECKING:
+    from .config import Settings
 
 
-class Prediction(BaseModel):
-    intent: Intent
-
-
-def chat_model(settings: Settings):
+def chat_model(settings: "Settings"):
     if not settings.openai_api_key:
         return None
     from langchain.chat_models import init_chat_model
