@@ -90,10 +90,13 @@ export function browserVoice(
       const options = entry.details.options ?? [];
       speak(
         entry.text +
-          (options[0]?.includes(" IST") || options[0]?.startsWith("#")
-            ? " " +
-              options.map((s, i) => "Option " + (i + 1) + ", " + s).join(". ")
-            : ""),
+          (options[0]?.startsWith("#")
+            ? " Say your order number. " +
+              options.join(", ").replaceAll("#", "")
+            : options[0]?.includes(" IST")
+              ? " " +
+                options.map((s, i) => "Option " + (i + 1) + ", " + s).join(". ")
+              : ""),
       );
     } else resume();
   };
@@ -114,15 +117,18 @@ export async function liveVoice(
   );
   const room = new Room();
   let closed = false;
+  let timer = 0;
   const audio = new Set<HTMLMediaElement>();
   const stop = () => {
     closed = true;
+    clearTimeout(timer);
     audio.forEach((el) => el.remove());
     audio.clear();
     void room.disconnect();
   };
   room.on(RoomEvent.TrackSubscribed, (track) => {
     if (track.kind === Track.Kind.Audio) {
+      clearTimeout(timer);
       const el = track.attach();
       document.body.appendChild(el);
       audio.add(el);
@@ -143,7 +149,15 @@ export async function liveVoice(
   });
   try {
     await room.connect(url, token);
-    status("Joining room");
+    if (!audio.size) {
+      status("Joining room");
+      timer = window.setTimeout(() => {
+        stop();
+        fail(
+          "The voice worker did not connect. Please use chat or try again later.",
+        );
+      }, 25000);
+    }
     await room.startAudio();
     await room.localParticipant.setMicrophoneEnabled(true);
   } catch (err) {

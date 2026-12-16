@@ -32,7 +32,13 @@ import {
   type Health,
 } from "./data";
 
-export function Transcript({ data }: { data: Conversation }) {
+export function Transcript({
+  data,
+  operator = false,
+}: {
+  data: Conversation;
+  operator?: boolean;
+}) {
   return (
     <div className="transcript">
       {data.messages.map((m) => {
@@ -46,7 +52,13 @@ export function Transcript({ data }: { data: Conversation }) {
                 ) : (
                   <AudioLines size={16} />
                 ))}
-              {user ? "You" : m.role === "operator" ? "Specialist" : "Nova"}{" "}
+              {user
+                ? operator
+                  ? "Customer"
+                  : "You"
+                : m.role === "operator"
+                  ? "Specialist"
+                  : "Nova"}{" "}
               <time>{time(m.created)}</time>
               {m.channel === "voice" && <Mic size={12} />}
             </div>
@@ -464,6 +476,7 @@ export function Operator({ health }: { health: Health }) {
                     "ticket " + (c.id === current?.id ? "current" : "")
                   }
                   onClick={() => {
+                    if (busy || current?.id === c.id) return;
                     setCurrent(c);
                     setData(undefined);
                     setNote("");
@@ -489,7 +502,7 @@ export function Operator({ health }: { health: Health }) {
                     <span className="pill">{selected.status}</span>
                   </div>
                   <div className="review">
-                    <Transcript data={data} />
+                    <Transcript data={data} operator />
                   </div>
                   {open(selected) && (
                     <>
