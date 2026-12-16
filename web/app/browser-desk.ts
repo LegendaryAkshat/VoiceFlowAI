@@ -33,8 +33,15 @@ export function browserRequest<T>(
   body?: object,
 ): Promise<T> {
   if (!worker) {
-    const url = process.env.NEXT_PUBLIC_PAGES_PATH + "/runtime/worker.js";
-    worker = new Worker(url, { name: "VoiceFlow Python" });
+    const python =
+      new URLSearchParams(window.location.search).get("engine") === "python";
+    const url =
+      process.env.NEXT_PUBLIC_PAGES_PATH +
+      "/runtime/" +
+      (python ? "worker.js" : "quick.js");
+    worker = new Worker(url, {
+      name: python ? "VoiceFlow Python" : "VoiceFlow SQLite",
+    });
     worker.onerror = reset;
     worker.onmessage = ({ data }: MessageEvent<ResponseMessage>) => {
       if (data.fatal) {

@@ -10,6 +10,7 @@
     "start": "next start",
     "lint": "eslint .",
     "check": "tsc --noEmit",
+    "measure:demo": "node scripts/measure.mjs",
     "test:e2e": "playwright test"
   },
   "dependencies": {
@@ -22,14 +23,18 @@
     "react-dom": "^19.2.0"
   },
   "devDependencies": {
+    "@noble/hashes": "2.5.0",
     "@playwright/test": "^1.56.0",
     "@types/node": "^24.0.0",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
+    "@types/sql.js": "1.16.1",
+    "esbuild": "0.28.2",
     "eslint": "^9.39.0",
     "eslint-config-next": "^16.0.0",
     "prettier": "^3.10.3",
     "pyodide": "0.29.3",
+    "sql.js": "1.17.0",
     "typescript": "^5.9.0"
   }
 }

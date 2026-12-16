@@ -1,5 +1,7 @@
+import { browserRequest } from "./browser-desk";
+
 export type Health = {
-  runtime?: "browser";
+  runtime?: "browser" | "sqlite";
   status: string;
   voice: "livekit" | "browser";
   demo_access: boolean;
@@ -61,7 +63,6 @@ export async function api<T>(
   signal?: AbortSignal,
 ): Promise<T> {
   if (process.env.NEXT_PUBLIC_PAGES_PATH) {
-    const { browserRequest } = await import("./browser-desk");
     return browserRequest<T>(path, secret, body);
   }
   const result = await fetch("/api/" + path, {

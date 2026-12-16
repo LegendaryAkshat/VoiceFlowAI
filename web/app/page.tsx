@@ -261,7 +261,7 @@ export default function Home() {
       <div className={pagesDemo ? "boot preview" : "boot"}>
         {pagesDemo ? (
           <>
-            <Orb />
+            <AudioLines />
             <h1>
               VoiceFlow <em>AI</em>
             </h1>
@@ -297,7 +297,7 @@ export default function Home() {
             <progress aria-label="Opening support studio" />
             <p>
               {pagesDemo
-                ? "Starting Python and SQLite in your browser…"
+                ? "Opening your support studio…"
                 : "Connecting to your support desk…"}
             </p>
           </div>
@@ -582,9 +582,8 @@ export default function Home() {
             <h2>Try VoiceFlow AI</h2>
             {pagesDemo && (
               <p>
-                Python runs here in your browser. The operator desk shows only
-                this browser’s demo sessions. Clear this site’s data to reset
-                them.
+                This demo runs locally. The operator desk shows only this
+                browser’s demo sessions. Clear this site’s data to reset them.
               </p>
             )}
             <p>

@@ -217,7 +217,11 @@ export function Inspector({
                 Orchestrator
               </span>
               <b>
-                {health.runtime === "browser" ? "Python · WASM" : "LangGraph"}
+                {health.runtime === "browser"
+                  ? "Python · WASM"
+                  : health.runtime === "sqlite"
+                    ? "SQLite · WASM"
+                    : "LangGraph"}
               </b>
             </div>
             <div className="row">

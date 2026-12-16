@@ -967,9 +967,6 @@ textarea {
 .preview {
   background: radial-gradient(ellipse at 50% 35%, #1e2045, transparent 58%);
 }
-.preview .orb {
-  max-width: 560px;
-}
 .preview em {
   font-style: normal;
   color: var(--accent);

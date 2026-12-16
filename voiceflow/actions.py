@@ -12,32 +12,26 @@ from .db import Case, Order, Thread, audit
 
 IST = ZoneInfo("Asia/Kolkata")
 
+# Both browser engines use these relative dates, so a new demo never goes stale.
+ORDER_TEMPLATES = (
+    (
+        "1042",
+        "Arc Pro headphones",
+        "In transit",
+        "Left Bengaluru hub. Expected delivery {date} by 8 PM IST. Tracking ID NX1042IN.",
+        2,
+        None,
+    ),
+    ("1038", "Dot Air earbuds", "Delivered", "Delivered {date}.", -32, 333),
+    ("1005", "Beam Mini speaker", "Delivered", "Delivered {date}.", -405, -40),
+)
+SERVICE_TIMES = ("10:00 AM", "02:00 PM", "04:30 PM")
+
 
 def seed_orders(db: Session, thread: Thread):
     today = datetime.now(IST).date()
-    for number, product, status, detail, days in [
-        (
-            "1042",
-            "Arc Pro headphones",
-            "In transit",
-            f"Left Bengaluru hub. Expected delivery {(today + timedelta(days=2)):%d %b %Y} by 8 PM IST. Tracking ID NX1042IN.",
-            None,
-        ),
-        (
-            "1038",
-            "Dot Air earbuds",
-            "Delivered",
-            f"Delivered {(today - timedelta(days=32)):%d %b %Y}.",
-            333,
-        ),
-        (
-            "1005",
-            "Beam Mini speaker",
-            "Delivered",
-            f"Delivered {(today - timedelta(days=405)):%d %b %Y}.",
-            -40,
-        ),
-    ]:
+    for number, product, status, template, offset, days in ORDER_TEMPLATES:
+        detail = template.format(date=f"{today + timedelta(days=offset):%d %b %Y}")
         db.add(
             Order(
                 thread_id=thread.id,
@@ -59,7 +53,7 @@ def slots(db: Session) -> list[str]:
         f"{day:%a, %d %b %Y} at {time} IST"
         for i in range(1, 15)
         if (day := today + timedelta(days=i)).weekday() != 6
-        for time in ("10:00 AM", "02:00 PM", "04:30 PM")
+        for time in SERVICE_TIMES
         if f"{day:%a, %d %b %Y} at {time} IST" not in taken
     ][:6]
 

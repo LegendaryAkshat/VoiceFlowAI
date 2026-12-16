@@ -75,7 +75,7 @@ def package():
         for name in MODULES:
             path = ROOT / "voiceflow" / f"{name}.py"
             archive.write(path, path.relative_to(ROOT))
-    shutil.copyfile(WEB / "demo" / "worker.js", OUT / "worker.js")
+    subprocess.run(["node", "scripts/build-worker.mjs"], check=True, cwd=WEB)
     (WEB / "out" / ".nojekyll").touch()
 
 
