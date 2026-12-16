@@ -13,8 +13,8 @@ from sqlalchemy.orm import Session
 from .actions import IST, call
 from .config import Settings
 from .db import Case, Message, Order, Store, Thread, audit
-from .knowledge import PRODUCTS, retrieve
-from .routing import classifier, order_number, redact, route
+from .knowledge import PRODUCTS, Evidence, compose, retrieve
+from .routing import Prediction, chat_model, order_number, redact, route
 
 SUGGESTIONS = [
     "Browse products",
@@ -42,7 +42,7 @@ def reply(text, choices=None, **state):
     return {"text": text, "options": choices or [], "context": state}
 
 
-def knowledge(s: Turn):
+def knowledge(s: Turn, generator=None):
     intent = s["intent"]
     if intent == "blocked":
         return reply(
@@ -63,12 +63,13 @@ def knowledge(s: Turn):
     product = (
         docs[0].slug if len(docs) == 1 and docs[0].slug in PRODUCTS else s["context"].get("product")
     )
+    answer, sources = compose(s["query"], docs, generator)
     result = reply(
-        "\n\n".join(doc.body for doc in docs),
+        answer,
         ["Compare products", "Delivery policy", "Warranty coverage"],
         product=product,
     )
-    return {**result, "sources": [doc.title for doc in docs]}
+    return {**result, "sources": sources}
 
 
 async def escalation(s: Turn):
@@ -214,8 +215,14 @@ def validate(s: Turn):
 
 
 def workflow(model):
+    classifier = model.with_structured_output(Prediction) if model else None
+    generator = model.with_structured_output(Evidence) if model else None
+
+    def answer(s: Turn):
+        return knowledge(s, generator)
+
     def router(s: Turn):
-        intent = route(s["query"], s["context"], model)
+        intent = route(s["query"], s["context"], classifier)
         node = "action"
         if intent in ("hello", "knowledge", "unknown", "blocked"):
             node = "knowledge"
@@ -226,7 +233,7 @@ def workflow(model):
     graph = StateGraph(Turn)
     graph.add_node("route", router)
     graph.add_edge(START, "route")
-    for name, handler in (("knowledge", knowledge), ("action", action), ("escalation", escalation)):
+    for name, handler in (("knowledge", answer), ("action", action), ("escalation", escalation)):
         graph.add_node(name, handler)
         graph.add_edge(name, "validate")
     graph.add_conditional_edges("route", lambda s: s["node"], ["knowledge", "action", "escalation"])
@@ -238,7 +245,7 @@ def workflow(model):
 class Support:
     def __init__(self, store: Store, settings: Settings):
         self.store = store
-        self.graph = workflow(classifier(settings))
+        self.graph = workflow(chat_model(settings))
         self.tracer = None
         if settings.langfuse_public_key and settings.langfuse_secret_key:
             from langfuse import Langfuse

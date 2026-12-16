@@ -15,7 +15,7 @@ class Prediction(BaseModel):
     intent: Intent
 
 
-def classifier(settings: Settings):
+def chat_model(settings: Settings):
     if not settings.openai_api_key:
         return None
     from langchain.chat_models import init_chat_model
@@ -26,7 +26,7 @@ def classifier(settings: Settings):
         api_key=settings.openai_api_key,
         timeout=4,
         max_retries=0,
-    ).with_structured_output(Prediction)
+    )
 
 
 def redact(text: str) -> str:
