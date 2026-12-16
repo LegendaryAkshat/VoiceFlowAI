@@ -1,4 +1,8 @@
-// Only imported by the static portfolio build.
+declare global {
+  interface Window {
+    voiceFlowWorker?: Worker;
+  }
+}
 type ResponseMessage = {
   id: string;
   result?: unknown;
@@ -39,9 +43,12 @@ export function browserRequest<T>(
       process.env.NEXT_PUBLIC_PAGES_PATH +
       "/runtime/" +
       (python ? "worker.js" : "quick.js");
-    worker = new Worker(url, {
-      name: python ? "VoiceFlow Python" : "VoiceFlow SQLite",
-    });
+    worker =
+      window.voiceFlowWorker ??
+      new Worker(url, {
+        name: python ? "VoiceFlow Python" : "VoiceFlow SQLite",
+      });
+    delete window.voiceFlowWorker;
     worker.onerror = reset;
     worker.onmessage = ({ data }: MessageEvent<ResponseMessage>) => {
       if (data.fatal) {

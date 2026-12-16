@@ -32,6 +32,9 @@ export function Orb({ active = false }: { active?: boolean }) {
       ctx.strokeStyle = hue;
       for (let j = 0; j < 76; j++) {
         const p = j / 75;
+        const scaleX = 0.68 + 0.3 * Math.sin(p * 3.14);
+        const scaleY = 0.45 + 0.53 * Math.cos((p - 0.55) * 3);
+        const offsetX = 22 * Math.cos(p * 4 + t);
         ctx.beginPath();
         for (let i = 0; i <= 170; i++) {
           const a = (i * Math.PI) / 85;
@@ -40,12 +43,8 @@ export function Orb({ active = false }: { active?: boolean }) {
             Math.sin(2 * a - t * 1.2 + p * 6) * 0.42;
           const r =
             133 + (active ? 27 : 17) * wave + 7 * Math.cos(5 * a + t + p * 3);
-          const x =
-            Math.cos(a) * r * (0.68 + 0.3 * Math.sin(p * 3.14)) +
-            22 * Math.cos(p * 4 + t);
-          const y =
-            Math.sin(a) * r * (0.45 + 0.53 * Math.cos((p - 0.55) * 3)) +
-            44 * Math.sin(2 * a + p * 4 + t);
+          const x = Math.cos(a) * r * scaleX + offsetX;
+          const y = Math.sin(a) * r * scaleY + 44 * Math.sin(2 * a + p * 4 + t);
           ctx.lineTo(x * 0.99 - y * 0.25, y * 0.96 + x * 0.25);
         }
         ctx.closePath();

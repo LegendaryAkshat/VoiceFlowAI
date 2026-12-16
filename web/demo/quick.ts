@@ -37,8 +37,10 @@ function dispatch(desk: Desk, { path, secret = "", body }: Payload) {
   return customer.snapshot();
 }
 
+// Compile WebAssembly as soon as this file arrives, even before hydration.
+const sqlite = initSqlJs();
 serve(async () => {
-  const SQL = await initSqlJs();
+  const SQL = await sqlite;
   return (bytes?: Uint8Array) => {
     const db = new SQL.Database(bytes);
     const desk = new Desk(db);

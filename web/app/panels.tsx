@@ -214,7 +214,7 @@ export function Inspector({
             <div className="row">
               <span>
                 <Workflow />
-                Orchestrator
+                {health.runtime ? "Runtime" : "Orchestrator"}
               </span>
               <b>
                 {health.runtime === "browser"
