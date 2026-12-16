@@ -139,6 +139,14 @@ def create_app(settings: Settings | None = None):
             raise HTTPException(409, "Invalid turn or request ID already used") from err
         return get_thread(thread_id)
 
+    @app.post("/api/threads/{thread_id}/voice", dependencies=[Depends(customer)])
+    def voice_session(thread_id: str):
+        from .voice import ticket
+
+        if not config.live_voice:
+            raise HTTPException(503, "Voice providers are not configured")
+        return ticket(config, thread_id)
+
     @app.get("/api/desk", dependencies=[Depends(operator)])
     def desk():
         with store.session() as db:
