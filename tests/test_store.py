@@ -1,19 +1,10 @@
-import os
 from uuid import uuid4
 
 import pytest
 from sqlalchemy.exc import IntegrityError
 
-from voiceflow.db import Case, Store, Thread
+from voiceflow.db import Case, Thread
 from voiceflow.knowledge import retrieve
-
-
-@pytest.fixture
-def store(tmp_path):
-    store = Store(os.getenv("TEST_DATABASE_URL", f"sqlite:///{tmp_path}/test.db"))
-    store.initialize()
-    yield store
-    store.engine.dispose()
 
 
 def test_retrieval(store):
