@@ -1,0 +1,72 @@
+name: Verify VoiceFlow
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_DB: voiceflow_test
+          POSTGRES_USER: desk
+          POSTGRES_PASSWORD: test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U desk -d voiceflow_test"
+          --health-interval 5s --health-timeout 4s --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.10.11"
+      - run: uv sync --locked --extra voice
+      - run: uv run --no-sync ruff check voiceflow tests
+      - run: uv run --no-sync ruff format --check voiceflow tests
+      - name: SQLite and voice contracts
+        run: uv run --no-sync pytest -q
+      - name: PostgreSQL and pgvector
+        env:
+          TEST_DATABASE_URL: postgresql+psycopg://desk:test@127.0.0.1:5432/voiceflow_test
+        run: uv run --no-sync pytest -q
+      - run: uv run --no-sync python -m voiceflow.evaluate
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - working-directory: web
+        run: |
+          npm ci
+          npm run lint
+          npm run check
+          npx prettier --check app e2e playwright.config.ts
+          npx playwright install --with-deps chromium
+      - run: docker compose --profile voice config --quiet
+      - run: docker compose up -d --wait --build
+      - working-directory: web
+        run: npm run test:e2e
+      - name: Inspect service logs on failure
+        if: failure()
+        run: docker compose logs --tail 100
+      - if: always()
+        run: docker compose down -v
+  worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose --profile voice build voice
+      - run: docker compose --profile voice run --rm --no-deps voice python -c "import voiceflow.worker"

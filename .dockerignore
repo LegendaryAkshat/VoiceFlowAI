@@ -1,0 +1,6 @@
+*
+!pyproject.toml
+!uv.lock
+!voiceflow
+!voiceflow/*.py
+voiceflow/__pycache__
