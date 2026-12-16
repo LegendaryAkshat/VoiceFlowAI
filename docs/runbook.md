@@ -4,7 +4,7 @@
 
 | Mode | Services | Use |
 |---|---|---|
-| [Public demo](https://legendaryakshat.github.io/VoiceFlowAI/) | Next.js export, Pyodide, browser-local SQLite | Explore both roles without signing in |
+| [Public demo](https://legendaryakshat.github.io/VoiceFlowAI/) | Next.js export, SQLite in WebAssembly, optional Python | Explore both roles without signing in |
 | Local | Python API, SQLite, Next.js | Develop, run tests and present the demo without Docker |
 | Compose | FastAPI, PostgreSQL 16 with pgvector, Next.js | Exercise the production web build with a persistent local database |
 | Compose with voice | Compose services plus a LiveKit worker | Test calls with your own LiveKit, Deepgram and ElevenLabs accounts |
@@ -13,7 +13,7 @@ All modes use fictional data. Create a new session from the sidebar to start a f
 
 ## GitHub Pages demo
 
-The [public workspace](https://legendaryakshat.github.io/VoiceFlowAI/) uses a web worker to run Python locally. Each browser profile has a separate SQLite database persisted in IndexedDB. Returning to the same browser profile restores prior conversations. For a fresh private walkthrough, open a private browsing window. Use synthetic messages only. Browser speech can send audio to the browser vendor.
+The [public workspace](https://legendaryakshat.github.io/VoiceFlowAI/) starts a TypeScript worker and SQLite alongside the interface. Open the [Python version](https://legendaryakshat.github.io/VoiceFlowAI/?engine=python) to run the Python modules directly through Pyodide. Only this link loads the Python runtime. Each browser profile has a separate SQLite database persisted in IndexedDB. Returning to the same browser profile restores prior conversations. For a fresh private walkthrough, open a private browsing window. Use synthetic messages only. Browser speech can send audio to the browser vendor.
 
 The build uses Node 24, npm and Python 3.12. From the repository root run the following commands.
 
@@ -25,6 +25,10 @@ python ../scripts/serve_demo.py
 ```
 
 Open [the local export](http://127.0.0.1:4173/VoiceFlowAI/). In a second terminal set `TEST_ORIGIN` to `http://127.0.0.1:4173/VoiceFlowAI/` including the trailing slash. From `web/`, run `npx playwright install chromium` and `npm run test:e2e`.
+
+To measure startup, run `npm run measure:demo` from `web/`. By default the script uses three fresh browser contexts and the local export. Set `TEST_ORIGIN` to the [public URL](https://legendaryakshat.github.io/VoiceFlowAI/) for a network measurement and `PW_CHANNEL=chrome` to use installed Chrome. Each timing starts at navigation and ends at first paint, the visible tracking button, the first answer or the completed lookup of #1042. Compare medians under the same browser and network conditions. The workflow measures the local export, so its numbers exclude CDN latency.
+
+The build caps the default worker at 1.1 MB before HTTP compression. It generates the schema and catalog from an empty Python desk. When changing support behavior, update both the Python modules and [the browser implementation](../web/demo/) and extend [the shared scenarios](../voiceflow/scenarios.json). The Pages tests compare the two workers' replies, choices, sources, routes and case outcomes. They also check the default network requests, switching engines in a saved session and competing appointment reservations.
 
 The build verifies Python wheels against Pyodide’s lockfile and packages only the listed application modules. GitHub Actions uploads only `web/out/` after browser tests pass. Push application changes to `main` to republish, or run [Publish recruiter demo](https://github.com/LegendaryAkshat/VoiceFlowAI/actions/workflows/pages.yml) manually. Documentation-only changes leave the current deployment in place.
 

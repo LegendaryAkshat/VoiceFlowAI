@@ -15,9 +15,11 @@ Try **Track an order → #1042** or submit a **Warranty claim → #1038** and re
 
 ## How the live demo works
 
-GitHub Pages serves the Next.js interface. A web worker runs the shared Python routing, retrieval and business logic through Pyodide, with SQLite stored in the visitor’s browser. The first visit downloads the runtime. You can play both roles, and the operator queue only shows sessions in your own browser profile. Use fictional information. Browser speech services may process audio remotely.
+GitHub Pages serves the Next.js studio. The default demo starts a TypeScript worker with SQLite compiled to WebAssembly alongside the page. The build takes the schema, product guides, search vectors and order templates from the Python application. You can also [run the Python implementation in your browser](https://legendaryakshat.github.io/VoiceFlowAI/?engine=python). That link downloads Pyodide and takes longer to start.
 
-The [server version](#server-architecture) adds FastAPI, LangGraph orchestration, MCP transport, PostgreSQL with pgvector and optional cloud providers. The public demo calls the same support functions directly and uses browser speech.
+Both modes share sessions within the same browser profile. You can play both roles, and the operator queue only shows your own demo sessions. Use fictional information. Browser speech services may process audio remotely.
+
+The [server version](#server-architecture) adds FastAPI, LangGraph orchestration, MCP transport, PostgreSQL with pgvector and optional cloud providers. [Browser tests](web/e2e/runtime.spec.ts) compare the two public engines on the same [26 evaluation turns](voiceflow/scenarios.json) used by the server.
 
 ## Run the server version locally
 
