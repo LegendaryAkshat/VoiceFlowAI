@@ -35,7 +35,12 @@ def redact(text: str) -> str:
 
 
 def order_number(text: str) -> str | None:
-    match = re.search(r"(?<!\d)(\d[ ,]?\d[ ,]?\d[ ,]?\d)(?!\d)", text)
+    digits = dict(
+        zip("zero one two three four five six seven eight nine".split(), "0123456789", strict=True)
+    )
+    digits["oh"] = "0"
+    normalized = re.sub(r"\b[a-z]+\b", lambda m: digits.get(m[0], m[0]), text.lower())
+    match = re.search(r"(?<!\d)(\d[ ,]?\d[ ,]?\d[ ,]?\d)(?!\d)", normalized)
     return re.sub(r"\D", "", match[1]) if match else None
 
 

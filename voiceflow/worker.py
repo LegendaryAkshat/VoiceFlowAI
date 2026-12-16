@@ -44,19 +44,8 @@ class Nova(Agent):
         raise StopResponse()
 
 
-@server.rtc_session(agent_name=AGENT_NAME)
-async def entrypoint(ctx: JobContext):
-    settings = Settings()
-    settings.check()
-    thread_id = ctx.job.metadata
-    if not settings.live_voice or not re.fullmatch("[a-f0-9]{24}", thread_id):
-        raise ValueError("Missing voice configuration or invalid dispatch")
-    store = Store(settings.database_url)
-    support = Support(store, settings)
-    history = await asyncio.to_thread(operator_messages, store, thread_id, 0)
-    cursor = history[-1][0] if history else 0
-    await ctx.connect()
-    session = AgentSession(
+def voice_session(settings: Settings) -> AgentSession:
+    return AgentSession(
         vad=silero.VAD.load(),
         stt=deepgram.STT(
             api_key=settings.deepgram_api_key,
@@ -71,6 +60,21 @@ async def entrypoint(ctx: JobContext):
             model="eleven_turbo_v2_5",
         ),
     )
+
+
+@server.rtc_session(agent_name=AGENT_NAME)
+async def entrypoint(ctx: JobContext):
+    settings = Settings()
+    settings.check()
+    thread_id = ctx.job.metadata
+    if not settings.live_voice or not re.fullmatch("[a-f0-9]{24}", thread_id):
+        raise ValueError("Missing voice configuration or invalid dispatch")
+    store = Store(settings.database_url)
+    support = Support(store, settings)
+    history = await asyncio.to_thread(operator_messages, store, thread_id, 0)
+    cursor = history[-1][0] if history else 0
+    await ctx.connect()
+    session = voice_session(settings)
     await session.start(room=ctx.room, agent=Nova(support, thread_id))
     session.say("Hi, you're connected to VoiceFlow support. How can I help?")
 

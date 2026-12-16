@@ -55,3 +55,18 @@ async def test_voice_turn_delegates_once(store):
         )
     support.turn.assert_called_once_with(row.id, "book", "turn1", "voice")
     fake.session.say.assert_called_once()
+
+
+async def test_worker_loads_local_vad_and_real_provider_adapters():
+    pytest.importorskip("livekit.agents")
+    from livekit.plugins import deepgram, elevenlabs, silero
+
+    from voiceflow.worker import voice_session
+
+    session = voice_session(
+        Settings(_env_file=None, deepgram_api_key="offline", eleven_api_key="offline")
+    )
+    assert isinstance(session.vad, silero.VAD)
+    assert isinstance(session.stt, deepgram.STT)
+    assert isinstance(session.tts, elevenlabs.TTS)
+    await session.aclose()

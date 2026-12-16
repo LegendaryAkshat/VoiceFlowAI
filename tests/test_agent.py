@@ -72,3 +72,11 @@ def test_booking_lifecycle(chat):
 def test_handoff_stops_agent(chat):
     assert "specialist" in chat("Can I talk to a person?")
     assert chat("track order 1042") == ""
+
+
+def test_spoken_digits_and_slot_numbers(chat):
+    assert "In transit" in chat("Track order one zero four two.")
+    assert "Delivered" in chat("Order one oh three eight")
+    chat("Book a visit")
+    assert "Confirm" in chat("Option two.")
+    assert "discarded" in chat("Cancel")
