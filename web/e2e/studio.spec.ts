@@ -16,8 +16,10 @@ async function shot(page: Page, name: string) {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.goto("/");
-  await expect(page.getByText("How can I help you?")).toBeVisible();
+  await page.goto("./");
+  await expect(page.getByText("How can I help you?")).toBeVisible({
+    timeout: 45000,
+  });
 });
 
 test("desktop catalog, order status, activity and persistent sessions", async ({

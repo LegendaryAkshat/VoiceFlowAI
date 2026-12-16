@@ -45,7 +45,10 @@ const actions = [
   ["Warranty claim", "Warranty claim", ShieldCheck],
   ["Book a visit", "Book a visit", CalendarDays],
 ] as const;
-const SAVE = "voiceflow.sessions.v1";
+const pagesDemo = !!process.env.NEXT_PUBLIC_PAGES_PATH;
+const SAVE = pagesDemo
+  ? "voiceflow.pages.sessions.v1"
+  : "voiceflow.sessions.v1";
 let creating: Promise<Account> | undefined;
 async function createSession() {
   if (!creating)
@@ -255,9 +258,24 @@ export default function Home() {
   }
   if (!data || !health)
     return (
-      <div className="boot">
-        <AudioLines />
-        <b>VoiceFlow AI</b>
+      <div className={pagesDemo ? "boot preview" : "boot"}>
+        {pagesDemo ? (
+          <>
+            <Orb />
+            <h1>
+              VoiceFlow <em>AI</em>
+            </h1>
+            <p>
+              Try customer support by voice or chat, then switch to the operator
+              desk to review a request.
+            </p>
+          </>
+        ) : (
+          <>
+            <AudioLines />
+            <b>VoiceFlow AI</b>
+          </>
+        )}
         {error ? (
           <>
             <p role="alert">{error}</p>
@@ -270,10 +288,19 @@ export default function Home() {
             >
               Retry
             </button>
-            <button onClick={newSession}>Start a new session</button>
+            {health && (
+              <button onClick={newSession}>Start a new session</button>
+            )}
           </>
         ) : (
-          <p>Connecting to your support desk…</p>
+          <div role="status" className="loading">
+            <progress aria-label="Opening support studio" />
+            <p>
+              {pagesDemo
+                ? "Starting Python and SQLite in your browser…"
+                : "Connecting to your support desk…"}
+            </p>
+          </div>
         )}
       </div>
     );
@@ -553,6 +580,13 @@ export default function Home() {
               <X />
             </button>
             <h2>Try VoiceFlow AI</h2>
+            {pagesDemo && (
+              <p>
+                Python runs here in your browser. The operator desk shows only
+                this browser’s demo sessions. Clear this site’s data to reset
+                them.
+              </p>
+            )}
             <p>
               Each new session creates an isolated synthetic customer. Reopen
               recent sessions in this browser. Avoid entering real personal

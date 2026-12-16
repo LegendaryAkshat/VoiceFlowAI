@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:demo": "python ../scripts/build_demo.py",
     "start": "next start",
     "lint": "eslint .",
     "check": "tsc --noEmit",
@@ -28,6 +29,7 @@
     "eslint": "^9.39.0",
     "eslint-config-next": "^16.0.0",
     "prettier": "^3.10.3",
+    "pyodide": "0.29.3",
     "typescript": "^5.9.0"
   }
 }

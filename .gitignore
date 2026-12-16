@@ -12,6 +12,7 @@ __pycache__/
 *.egg-info/
 node_modules/
 .next/
+web/out/
 next-env.d.ts
 *.tsbuildinfo
 playwright-report/

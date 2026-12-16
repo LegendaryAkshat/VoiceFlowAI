@@ -216,7 +216,9 @@ export function Inspector({
                 <Workflow />
                 Orchestrator
               </span>
-              <b>LangGraph</b>
+              <b>
+                {health.runtime === "browser" ? "Python · WASM" : "LangGraph"}
+              </b>
             </div>
             <div className="row">
               <span>

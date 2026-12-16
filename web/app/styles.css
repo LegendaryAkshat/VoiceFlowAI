@@ -953,6 +953,35 @@ textarea {
   height: 52px;
   width: 52px;
 }
+.loading,
+.boot > p {
+  text-align: center;
+  padding: 0 20px;
+}
+.loading progress {
+  width: 180px;
+  height: 6px;
+  margin-top: 20px;
+  accent-color: var(--accent);
+}
+.preview {
+  background: radial-gradient(ellipse at 50% 35%, #1e2045, transparent 58%);
+}
+.preview .orb {
+  max-width: 560px;
+}
+.preview em {
+  font-style: normal;
+  color: var(--accent);
+}
+.preview > p {
+  max-width: 430px;
+  color: #c3c9df;
+}
+.preview .loading p {
+  margin-top: 12px;
+  font-size: 12px;
+}
 .modal,
 .shade {
   position: fixed;

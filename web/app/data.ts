@@ -1,4 +1,5 @@
 export type Health = {
+  runtime?: "browser";
   status: string;
   voice: "livekit" | "browser";
   demo_access: boolean;
@@ -59,6 +60,10 @@ export async function api<T>(
   body?: object,
   signal?: AbortSignal,
 ): Promise<T> {
+  if (process.env.NEXT_PUBLIC_PAGES_PATH) {
+    const { browserRequest } = await import("./browser-desk");
+    return browserRequest<T>(path, secret, body);
+  }
   const result = await fetch("/api/" + path, {
     method: body ? "POST" : "GET",
     cache: "no-store",
