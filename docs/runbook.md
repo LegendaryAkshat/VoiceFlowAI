@@ -4,11 +4,29 @@
 
 | Mode | Services | Use |
 |---|---|---|
+| [Public demo](https://legendaryakshat.github.io/VoiceFlowAI/) | Next.js export, Pyodide, browser-local SQLite | Explore both roles without signing in |
 | Local | Python API, SQLite, Next.js | Develop, run tests and present the demo without Docker |
 | Compose | FastAPI, PostgreSQL 16 with pgvector, Next.js | Exercise the production web build with a persistent local database |
 | Compose with voice | Compose services plus a LiveKit worker | Test calls with your own LiveKit, Deepgram and ElevenLabs accounts |
 
-All modes use fictional data. Create a new session from the sidebar to start a fresh customer with three example orders. The original sessions stay available in the same browser. The operator queue and the service desk calendar span customers.
+All modes use fictional data. Create a new session from the sidebar to start a fresh customer with three example orders. The original sessions stay available in the same browser. The operator queue and service calendar span customers within the current browser profile on Pages or within the same server on Docker.
+
+## GitHub Pages demo
+
+The [public workspace](https://legendaryakshat.github.io/VoiceFlowAI/) uses a web worker to run Python locally. Each browser profile has a separate SQLite database persisted in IndexedDB. Returning to the same browser profile restores prior conversations. For a fresh private walkthrough, open a private browsing window. Use synthetic messages only. Browser speech can send audio to the browser vendor.
+
+The build uses Node 24, npm and Python 3.12. From the repository root run the following commands.
+
+```sh
+cd web
+npm ci
+npm run build:demo
+python ../scripts/serve_demo.py
+```
+
+Open [the local export](http://127.0.0.1:4173/VoiceFlowAI/). In a second terminal set `TEST_ORIGIN` to `http://127.0.0.1:4173/VoiceFlowAI/` including the trailing slash. From `web/`, run `npx playwright install chromium` and `npm run test:e2e`.
+
+The build verifies Python wheels against Pyodide’s lockfile and packages only the listed application modules. GitHub Actions uploads only `web/out/` after browser tests pass. Push application changes to `main` to republish, or run [Publish recruiter demo](https://github.com/LegendaryAkshat/VoiceFlowAI/actions/workflows/pages.yml) manually. Documentation-only changes leave the current deployment in place.
 
 ## Local installation
 

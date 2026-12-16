@@ -1,5 +1,7 @@
 # VoiceFlow AI
 
+**[Open the live demo ↗](https://legendaryakshat.github.io/VoiceFlowAI/)** · [Two-minute walkthrough](#a-two-minute-walkthrough) · [Server architecture](#server-architecture)
+
 [![Verify VoiceFlow](https://github.com/LegendaryAkshat/VoiceFlowAI/actions/workflows/ci.yml/badge.svg)](https://github.com/LegendaryAkshat/VoiceFlowAI/actions/workflows/ci.yml)
 ![Python 3.12](https://img.shields.io/badge/Python-3.12-4078ba)
 ![Next.js 16](https://img.shields.io/badge/Next.js-16-black)
@@ -7,9 +9,17 @@
 
 **An autonomous support desk where a customer can start with voice, continue in chat, and reach a human without repeating the issue.** Built by [LegendaryAkshat](https://github.com/LegendaryAkshat) for a fictional electronics retailer in Bengaluru.
 
-![VoiceFlow AI support studio with a voice control, order history, and session inspector](docs/studio.png)
+Try **Track an order → #1042** or submit a **Warranty claim → #1038** and review it from **Operator desk**. No sign-in or API keys are needed. For voice, use a supported browser and allow microphone access.
 
-## Run the demo
+[![VoiceFlow AI support studio with a voice control, order history, and session inspector](docs/studio.png)](https://legendaryakshat.github.io/VoiceFlowAI/)
+
+## How the live demo works
+
+GitHub Pages serves the Next.js interface. A web worker runs the shared Python routing, retrieval and business logic through Pyodide, with SQLite stored in the visitor’s browser. The first visit downloads the runtime. You can play both roles, and the operator queue only shows sessions in your own browser profile. Use fictional information. Browser speech services may process audio remotely.
+
+The [server version](#server-architecture) adds FastAPI, LangGraph orchestration, MCP transport, PostgreSQL with pgvector and optional cloud providers. The public demo calls the same support functions directly and uses browser speech.
+
+## Run the server version locally
 
 With Docker and a recent Docker Compose v2, run the following from the repository root.
 
@@ -21,7 +31,7 @@ Open [Support studio](http://127.0.0.1:3000) or [FastAPI docs](http://127.0.0.1:
 
 For a smaller SQLite setup, see [local installation and provider settings](docs/runbook.md). Browser speech requires a compatible browser, microphone permission and, in some browsers, an internet connection. LiveKit voice is available through the optional worker.
 
-> **Private demo only.** Each session gets synthetic data. The default operator desk deliberately lets the reviewer switch roles. Keep the demo on localhost, use fictional input and [configure access controls](docs/runbook.md#operating-boundaries) before sharing an environment.
+> **Local server access.** Docker's default demo operator can see every session on that server. Keep it on localhost and [configure access controls](docs/runbook.md#operating-boundaries) before sharing a server.
 
 ## A two-minute walkthrough
 
@@ -39,7 +49,7 @@ For a smaller SQLite setup, see [local installation and provider settings](docs/
 
 [Mobile view](docs/mobile.png) · [Demo script and interview guide](docs/showcase.md) · [Runbook and API examples](docs/runbook.md)
 
-## Design
+## Server architecture
 
 ```mermaid
 flowchart TD
@@ -81,6 +91,8 @@ uv run --no-sync python -m voiceflow.evaluate
 ```
 
 The evaluation runs **26 turns across seven scenarios** in an isolated temporary database. It checks routing, expected facts and validation, then reports median and p95 local processing time. The [CI workflow](.github/workflows/ci.yml) exercises SQLite, PostgreSQL with pgvector, the voice worker image, a production Next.js build and six Playwright journeys against Docker Compose. Speech tests simulate the browser or provider boundary. They do not measure real call quality.
+
+The [Pages workflow](.github/workflows/pages.yml) tests the exported studio before publishing, including a separate two-profile isolation check. See [how to reproduce the hosted build](docs/runbook.md#github-pages-demo).
 
 ## Code map
 
