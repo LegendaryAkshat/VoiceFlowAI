@@ -3,4 +3,5 @@
 !uv.lock
 !voiceflow
 !voiceflow/*.py
+!voiceflow/scenarios.json
 voiceflow/__pycache__
