@@ -13,6 +13,7 @@ __pycache__/
 node_modules/
 .next/
 web/out/
+web/public/speech/
 next-env.d.ts
 *.tsbuildinfo
 playwright-report/

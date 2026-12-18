@@ -8,6 +8,7 @@ export default defineConfig([
   globalIgnores([
     ".next/**",
     "out/**",
+    "public/speech/**",
     "next-env.d.ts",
     "playwright-report/**",
     "test-results/**",

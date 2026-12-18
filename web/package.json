@@ -4,6 +4,8 @@
   "private": true,
   "author": "LegendaryAkshat",
   "scripts": {
+    "predev": "node scripts/voice-assets.mjs",
+    "prebuild": "node scripts/voice-assets.mjs",
     "dev": "next dev",
     "build": "next build",
     "build:demo": "python ../scripts/build_demo.py",
@@ -14,8 +16,10 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@echogarden/svoxpico-wasm": "0.2.0",
     "@fontsource-variable/inter": "^5.2.0",
     "@fontsource-variable/manrope": "^5.2.0",
+    "@lichess-org/vosk-browser": "0.0.3",
     "livekit-client": "^2.16.0",
     "lucide-react": "^0.577.0",
     "next": "^16.0.0",
@@ -32,9 +36,11 @@
     "esbuild": "0.28.2",
     "eslint": "^9.39.0",
     "eslint-config-next": "^16.0.0",
+    "fflate": "0.8.4",
     "prettier": "^3.10.3",
     "pyodide": "0.29.3",
     "sql.js": "1.17.0",
+    "tar-stream": "3.3.0",
     "typescript": "^5.9.0"
   }
 }

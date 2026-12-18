@@ -1,6 +1,9 @@
 *
 !app
 !app/**
+!scripts/voice-assets.mjs
+!speech
+!speech/**
 !package.json
 !package-lock.json
 !tsconfig.json

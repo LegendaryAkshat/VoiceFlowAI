@@ -49,6 +49,7 @@ def package():
     dependencies = wheels()
     if "--fetch-only" in sys.argv:
         return
+    subprocess.run(["node", "scripts/voice-assets.mjs"], check=True, cwd=WEB)
     if "--assets-only" not in sys.argv:
         subprocess.run(
             ["node", "node_modules/next/dist/bin/next", "build"],

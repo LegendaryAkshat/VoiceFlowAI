@@ -1,0 +1,16 @@
+VoiceFlow AI on-device speech components
+
+Vosk Browser, Ciaran O'Reilly and Lichess contributors
+https://github.com/lichess-org/vosk-browser
+Vosk English model vosk-model-small-en-us-0.15, Alpha Cephei
+https://alphacephei.com/vosk/models
+The model is repackaged from ZIP to tar.gz without changing its contents.
+
+SVOX Pico, Copyright 2008-2009 SVOX AG and 2009 The Android Open Source Project
+WASM port by the Echogarden project
+https://github.com/echogarden-project/svoxpico-wasm
+English language resources distributed unmodified from the Android Pico project
+https://github.com/naggety/picotts/tree/21089d223e177ba3cb7e385db8613a093dff74b5/pico/lang
+https://github.com/naggety/picotts/blob/21089d223e177ba3cb7e385db8613a093dff74b5/debian/copyright
+
+Apache License 2.0 included alongside this notice in LICENSE.
