@@ -13,7 +13,8 @@ test("cold startup uses only the small worker and saved turns work across engine
   const assets = new Set<string>();
   page.context().on("request", (request) => {
     const path = new URL(request.url()).pathname;
-    if (path.includes("/runtime/")) assets.add(path.split("/").at(-1)!);
+    if (path.includes("/runtime/") || path.includes("/speech/"))
+      assets.add(path.split("/").at(-1)!);
   });
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });

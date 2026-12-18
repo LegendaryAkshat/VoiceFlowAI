@@ -9,7 +9,9 @@
 
 **An autonomous support desk where a customer can start with voice, continue in chat, and reach a human without repeating the issue.** Built by [LegendaryAkshat](https://github.com/LegendaryAkshat) for a fictional electronics retailer in Bengaluru.
 
-Try **Track an order → #1042** or submit a **Warranty claim → #1038** and review it from **Operator desk**. No sign-in or API keys are needed. For voice, use a supported browser and allow microphone access.
+Try **Track an order → #1042** or submit a **Warranty claim → #1038** and review it from **Operator desk**. No sign-in or API keys are needed.
+
+For voice, select **Start voice call**, allow the microphone and wait for **Listening**. Say “Track order one zero four two.” Nova reads the answer and listens for your next question. To hear a chat reply without using a microphone, select the speaker beside it.
 
 [![VoiceFlow AI support studio with a voice control, order history, and session inspector](docs/studio.png)](https://legendaryakshat.github.io/VoiceFlowAI/)
 
@@ -17,7 +19,7 @@ Try **Track an order → #1042** or submit a **Warranty claim → #1038** and re
 
 GitHub Pages serves the Next.js studio. The default demo starts a TypeScript worker with SQLite compiled to WebAssembly alongside the page. The build takes the schema, product guides, search vectors and order templates from the Python application. You can also [run the Python implementation in your browser](https://legendaryakshat.github.io/VoiceFlowAI/?engine=python). That link downloads Pyodide and takes longer to start.
 
-Both modes share sessions within the same browser profile. You can play both roles, and the operator queue only shows your own demo sessions. Use fictional information. Browser speech services may process audio remotely.
+Both modes share sessions within the same browser profile. You can play both roles, and the operator queue only shows your own demo sessions. Use fictional information. Browser speech services may process audio remotely. If recognition fails, the demo switches to [on-device English speech](docs/runbook.md#voice-calls). The 42 MB model loads only when needed.
 
 The [server version](#server-architecture) adds FastAPI, LangGraph orchestration, MCP transport, PostgreSQL with pgvector and optional cloud providers. [Browser tests](web/e2e/runtime.spec.ts) compare the two public engines on the same [26 evaluation turns](voiceflow/scenarios.json) used by the server.
 

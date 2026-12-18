@@ -82,7 +82,13 @@ Copy [the example environment](../.env.example) to `.env` and edit it locally. K
 
 ### Voice calls
 
-With no provider credentials, **Start voice call** uses the browser's SpeechRecognition and speechSynthesis APIs. Use a supported Chrome installation on localhost or HTTPS, allow microphone access and enable sound. Browser speech may send audio to the browser vendor. The app stores the transcript and channel and does not save raw audio.
+Without provider credentials, open the studio directly over HTTPS or localhost. Select **Start voice call**, allow microphone access, and wait for **Listening** after the greeting. Say “Track order one zero four two” and pause. The app pauses recognition during playback. **End call** releases the microphone. Outside a call, **Play reply** and **Stop playback** work without microphone access.
+
+Browser speech services may process audio remotely. If recognition fails or stalls, the studio switches to an English Vosk model in a worker. Select **Use device** while listening to switch sooner. Wait for **Listening on device** and repeat the question. The model downloads on demand (about 42 MB) and is cached in IndexedDB when available. On-device calls and failed browser synthesis use SVOX Pico through Web Audio. The app stores the transcript and channel without saving raw audio.
+
+If the browser blocks the microphone, allow access in both site and operating system settings and start a new call. For silent audio, check the tab mute setting and selected output device. Open embedded links in a full browser tab. On-device recognition requires microphone capture, Web Audio with AudioWorklet, WebAssembly and enough browser storage for the model.
+
+The build [verifies the speech downloads](../web/scripts/voice-assets.mjs) against pinned SHA-256 digests and serves all [speech assets](../web/speech/NOTICE.txt) from the same origin. For repeat builds, set `VOICE_ASSET_CACHE` to a persistent directory. The default is `web/node_modules/.cache/voiceflow`.
 
 With all five provider credentials present, the API selects LiveKit. The browser publishes microphone audio and subscribes to synthesized speech. Use the same database and provider settings for API and worker. The worker receives its customer binding from the signed dispatch metadata. If the worker is offline, end the call and continue in chat.
 
@@ -155,7 +161,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-Use `TEST_ORIGIN` for another URL and `PW_CHANNEL=chrome` for an installed Chrome. Set `PORTFOLIO_SHOTS=1` only when refreshing the synthetic screenshots in `docs/`. The browser speech test substitutes recognition and synthesis at the browser boundary. Worker tests verify signed room grants, turn forwarding and speech rendering. Real accounts are needed to measure provider availability and audio quality.
+Use `TEST_ORIGIN` for another URL and `PW_CHANNEL=chrome` for an installed Chrome. Set `PORTFOLIO_SHOTS=1` only when refreshing the synthetic screenshots in `docs/`. The [browser voice tests](../web/e2e/voice.spec.ts) feed synthetic speech through a Web Audio stream, check recognition and non-silent playback, and verify microphone release and permission denial. Worker tests verify signed room grants, turn forwarding and speech rendering. Real accounts are needed to measure provider availability and audio quality.
 
 ## Operating boundaries
 

@@ -150,18 +150,16 @@ test("browser speech passes a recognized turn to the API and reads the reply", a
     Object.defineProperty(window, "speechSynthesis", {
       value: {
         speak: (speech: SpeechSynthesisUtterance) => {
-          if (speech.text.startsWith("Hi,")) {
-            queueMicrotask(() =>
-              speech.onend?.(
-                new SpeechSynthesisEvent("end", {
-                  utterance: speech,
-                  elapsedTime: 2,
-                }),
-              ),
-            );
-            return;
-          }
-          document.body.dataset.spoken = speech.text;
+          document.body.dataset.spoken =
+            (document.body.dataset.spoken ?? "") + speech.text;
+          queueMicrotask(() =>
+            speech.onend?.(
+              new SpeechSynthesisEvent("end", {
+                utterance: speech,
+                elapsedTime: 2,
+              }),
+            ),
+          );
         },
         cancel: () => {},
       },
@@ -176,7 +174,7 @@ test("browser speech passes a recognized turn to the API and reads the reply", a
   );
   await expect(page.locator("body")).toHaveAttribute(
     "data-spoken",
-    /In transit/,
+    /Hi, I’m Nova.*Order 1 0 4 2.*In transit.*NX1042IN/s,
   );
   await button(page, "End call").click();
   await expect(page.locator(".call")).toHaveCount(0);
