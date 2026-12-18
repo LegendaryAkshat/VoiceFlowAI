@@ -17,6 +17,8 @@ import {
   Search,
   ShieldCheck,
   UserRound,
+  Volume2,
+  Square,
   Workflow,
   X,
 } from "lucide-react";
@@ -29,15 +31,20 @@ import {
   type Case,
   type Conversation,
   type Desk,
+  type Entry,
   type Health,
 } from "./data";
 
 export function Transcript({
   data,
   operator = false,
+  play,
+  playing,
 }: {
   data: Conversation;
   operator?: boolean;
+  play?: (entry: Entry) => void;
+  playing?: number;
 }) {
   return (
     <div className="transcript">
@@ -61,6 +68,20 @@ export function Transcript({
                   : "Nova"}{" "}
               <time>{time(m.created)}</time>
               {m.channel === "voice" && <Mic size={12} />}
+              {!user && play && (
+                <button
+                  className="replay"
+                  aria-label={playing === m.id ? "Stop playback" : "Play reply"}
+                  title={playing === m.id ? "Stop playback" : "Play reply"}
+                  onClick={() => play(m)}
+                >
+                  {playing === m.id ? (
+                    <Square size={14} />
+                  ) : (
+                    <Volume2 size={16} />
+                  )}
+                </button>
+              )}
             </div>
             <div className="bubble">{m.text}</div>
             {!!m.details.sources?.length && (

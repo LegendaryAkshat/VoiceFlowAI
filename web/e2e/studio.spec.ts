@@ -121,9 +121,27 @@ test("browser speech passes a recognized turn to the API and reads the reply", a
   await page.evaluate(() => {
     class Speech {
       onresult?: (e: unknown) => void;
+      onstart?: () => void;
+      onend?: () => void;
       start() {
-        queueMicrotask(() =>
-          this.onresult?.({ results: [[{ transcript: "Track order 1042" }]] }),
+        this.onstart?.();
+        this.onresult?.({
+          results: [{ 0: { transcript: "Track order" }, isFinal: false }],
+        });
+        window.addEventListener(
+          "test-finish",
+          () => {
+            this.onresult?.({
+              results: [
+                {
+                  0: { transcript: "Track order one zero for to" },
+                  isFinal: true,
+                },
+              ],
+            });
+            this.onend?.();
+          },
+          { once: true },
         );
       }
       abort() {}
@@ -132,6 +150,17 @@ test("browser speech passes a recognized turn to the API and reads the reply", a
     Object.defineProperty(window, "speechSynthesis", {
       value: {
         speak: (speech: SpeechSynthesisUtterance) => {
+          if (speech.text.startsWith("Hi,")) {
+            queueMicrotask(() =>
+              speech.onend?.(
+                new SpeechSynthesisEvent("end", {
+                  utterance: speech,
+                  elapsedTime: 2,
+                }),
+              ),
+            );
+            return;
+          }
           document.body.dataset.spoken = speech.text;
         },
         cancel: () => {},
@@ -139,6 +168,12 @@ test("browser speech passes a recognized turn to the API and reads the reply", a
     });
   });
   await button(page, "Start voice call").click();
+  await expect(page.locator(".heard")).toHaveText("Track order");
+  await expect(page.locator(".bubble")).toHaveCount(0);
+  await page.evaluate(() => window.dispatchEvent(new Event("test-finish")));
+  await expect(page.locator(".customer .bubble")).toHaveText(
+    "Track order 1042",
+  );
   await expect(page.locator("body")).toHaveAttribute(
     "data-spoken",
     /In transit/,

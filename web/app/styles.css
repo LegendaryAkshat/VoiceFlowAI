@@ -755,6 +755,30 @@ article > svg,
   color: var(--muted);
   font-size: 11px;
 }
+.replay {
+  padding: 6px;
+  margin-block: -6px;
+  border-radius: 7px;
+}
+.replay:hover {
+  background: #353052;
+}
+.heard {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.call button.device {
+  background: #302e59;
+  border-color: #55527d;
+  color: #e3e0ff;
+}
+.call button.device + button {
+  margin-left: 0;
+}
+.call button {
+  flex-shrink: 0;
+}
 .bubble {
   white-space: pre-line;
   max-width: 90%;

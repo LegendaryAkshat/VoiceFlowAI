@@ -27,11 +27,13 @@ import {
   errorText,
   type Account,
   type Conversation,
+  type Entry,
   type Health,
 } from "./data";
 import { Orb } from "./orb";
 import { Inspector, Knowledge, Operator, Requests, Transcript } from "./panels";
 import { browserVoice, liveVoice, type Voice } from "./voice";
+import { openAudio, readReply, speaker } from "./playback";
 
 const pages = [
   ["Support studio", AudioLines],
@@ -69,6 +71,9 @@ export default function Home() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [voice, setVoice] = useState("");
+  const [partial, setPartial] = useState("");
+  const [playing, setPlaying] = useState<number>();
+  const replay = useRef<ReturnType<typeof speaker> | undefined>(undefined);
   const [menu, setMenu] = useState(false);
   const [inspect, setInspect] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -81,12 +86,30 @@ export default function Home() {
   const generation = useRef(0);
   const lastMessage = data?.messages.at(-1);
   const inStudio = page === 0;
+  const stopReplay = useCallback(() => {
+    replay.current?.stop();
+    replay.current = undefined;
+    setPlaying(undefined);
+  }, []);
+  function play(entry: Entry) {
+    stopReplay();
+    if (playing === entry.id) return;
+    setPlaying(entry.id);
+    const audio = speaker(openAudio(), (reason) => {
+      stopReplay();
+      setError(reason);
+    });
+    replay.current = audio;
+    audio.play(readReply(entry), stopReplay);
+  }
   const stop = useCallback(() => {
+    stopReplay();
     generation.current++;
     call.current?.stop();
     call.current = undefined;
     setVoice("");
-  }, []);
+    setPartial("");
+  }, [stopReplay]);
   const choose = useCallback(
     async (list: Account[]) => {
       setBusy(true);
@@ -113,6 +136,14 @@ export default function Home() {
     },
     [stop],
   );
+  useEffect(() => {
+    const desktop = matchMedia("(min-width: 1170px)");
+    const hideDetails = () => {
+      if (!desktop.matches) setInspect(false);
+    };
+    desktop.addEventListener("change", hideDetails);
+    return () => desktop.removeEventListener("change", hideDetails);
+  }, []);
   useEffect(() => {
     let live = true;
     async function init() {
@@ -190,6 +221,8 @@ export default function Home() {
   async function send(input: string, channel: "chat" | "voice" = "chat") {
     const current = account.current;
     if (!current || !input.trim() || pending.current) return;
+    stopReplay();
+    const active = call.current;
     pending.current = true;
     setBusy(true);
     setError("");
@@ -207,6 +240,13 @@ export default function Home() {
       );
       if (account.current?.id !== current.id) return;
       setData(next);
+      const reply = next.messages.at(-1);
+      if (
+        channel === "chat" &&
+        active === call.current &&
+        reply?.role === "assistant"
+      )
+        active?.speak?.(readReply(reply));
       if (current.title === "New conversation") {
         const list = JSON.parse(
           localStorage.getItem(SAVE) ?? "[]",
@@ -233,6 +273,7 @@ export default function Home() {
   }
   async function startVoice() {
     if (!selected || !health || voice) return;
+    stopReplay();
     const gen = ++generation.current;
     const status = (s: string) => {
       if (generation.current === gen) setVoice(s);
@@ -249,7 +290,13 @@ export default function Home() {
       const instance =
         health.voice === "livekit"
           ? await liveVoice(selected, status, fail)
-          : browserVoice((q) => send(q, "voice"), status, fail);
+          : browserVoice(
+              (q) => send(q, "voice"),
+              status,
+              fail,
+              setPartial,
+              setError,
+            );
       if (generation.current !== gen) instance.stop();
       else call.current = instance;
     } catch (e) {
@@ -417,10 +464,25 @@ export default function Home() {
               {voice && (
                 <div className="call">
                   <AudioLines size={18} />
-                  <b>{voice}</b>
-                  <span>
-                    {health.voice === "livekit" ? "LiveKit" : "Browser voice"}
-                  </span>
+                  <b role="status">{voice}</b>
+                  {partial ? (
+                    <em className="heard">{partial}</em>
+                  ) : (
+                    <span>
+                      {health.voice === "livekit" ? "LiveKit" : "Browser voice"}
+                    </span>
+                  )}
+                  {health.voice === "browser" &&
+                    (voice === "Listening" ||
+                      voice === "Starting microphone…") && (
+                      <button
+                        className="device"
+                        title="Switch to on-device speech (42 MB on first use)"
+                        onClick={() => call.current?.switchToDevice?.()}
+                      >
+                        Use device
+                      </button>
+                    )}
                   <button onClick={stop}>
                     <PhoneOff size={15} />
                     End call
@@ -448,7 +510,13 @@ export default function Home() {
                       Nova is online
                     </div>
                     <h1>How can I help you?</h1>
-                    <p>Start a voice call or send me a message below.</p>
+                    <p>
+                      {voice.startsWith("Listening") || voice === "Connected"
+                        ? "Try saying “Track my order.”"
+                        : voice && health.voice === "browser"
+                          ? "Wait for Listening before you speak."
+                          : "Start a voice call or send me a message below."}
+                    </p>
                     {!voice && (
                       <button
                         className="primary"
@@ -485,7 +553,11 @@ export default function Home() {
                   </div>
                 ) : (
                   <div className="thread">
-                    <Transcript data={data} />
+                    <Transcript
+                      data={data}
+                      play={voice ? undefined : play}
+                      playing={playing}
+                    />
                     {busy ? (
                       <div className="thinking">Nova is working…</div>
                     ) : (
@@ -607,7 +679,7 @@ export default function Home() {
             </ol>
             <p>
               {health.voice === "browser"
-                ? "Browser voice uses your browser’s recognition and speech services, which may process audio remotely. Allow microphone access in a supported browser."
+                ? "Allow microphone access and wait for Listening. Browser speech services may process audio remotely. If recognition stalls, the app switches to on-device English speech (42 MB on first use). Select Use device to switch sooner. Outside a call, use the speaker beside a reply to hear it."
                 : "Voice streams through LiveKit, Deepgram and ElevenLabs."}
             </p>
             <button className="primary" onClick={() => setHelp(false)}>

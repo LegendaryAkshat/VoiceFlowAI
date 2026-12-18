@@ -1,107 +1,87 @@
 import { api, type Account, type Conversation } from "./data";
+import { microphone } from "./listener";
+import { openAudio, speaker, readReply } from "./playback";
 
-interface Recognition {
-  lang: string;
-  interimResults: boolean;
-  start(): void;
-  abort(): void;
-  onend: () => void;
-  onerror: (evt: { error: string }) => void;
-  onresult: (evt: { results: { 0: { 0: { transcript: string } } } }) => void;
-}
-type Recognizer = new () => Recognition;
-type VoiceWindow = Window & {
-  SpeechRecognition?: Recognizer;
-  webkitSpeechRecognition?: Recognizer;
+export type Voice = {
+  stop: () => void;
+  speak?: (text: string) => void;
+  switchToDevice?: () => void;
 };
-export type Voice = { stop: () => void; speak?: (text: string) => void };
 export type Speak = (text: string) => Promise<Conversation | undefined>;
+
+// Normalize homophones only in four-digit sequences, never in free-form chat.
+function spokenNumbers(text: string) {
+  const digits: Record<string, string> = {
+    zero: "0",
+    oh: "0",
+    one: "1",
+    won: "1",
+    two: "2",
+    to: "2",
+    too: "2",
+    three: "3",
+    four: "4",
+    for: "4",
+    five: "5",
+    six: "6",
+    seven: "7",
+    eight: "8",
+    ate: "8",
+    nine: "9",
+  };
+  return text.replace(
+    /\b(?:one|two|three|four|five|six|seven|eight|nine|won)(?:\s+(?:zero|oh|one|won|two|to|too|three|four|for|five|six|seven|eight|ate|nine)){3}\b/gi,
+    (match) =>
+      match
+        .toLowerCase()
+        .split(/\s+/)
+        .map((s) => digits[s])
+        .join(""),
+  );
+}
 
 export function browserVoice(
   send: Speak,
   status: (s: string) => void,
   fail: (s: string) => void,
+  partial: (s: string) => void,
+  warn: (s: string) => void,
 ): Voice {
-  const w = window as VoiceWindow;
-  const Recognize = w.SpeechRecognition ?? w.webkitSpeechRecognition;
-  if (!Recognize || !window.speechSynthesis)
-    throw new Error(
-      "Browser speech is unavailable. Try Chrome with microphone access or use chat.",
-    );
-  const rec = new Recognize();
-  rec.lang = "en-IN";
-  rec.interimResults = false;
+  const context = openAudio();
+  const output = speaker(context, (message) => {
+    warn(message);
+    resume();
+  });
+  const input = microphone(context, status, partial, submit, fail);
   let closed = false,
-    busy = false,
     timer = 0;
-  const stop = () => {
-    closed = true;
-    clearTimeout(timer);
-    rec.abort();
-    window.speechSynthesis.cancel();
-  };
-  const listen = () => {
-    if (closed || busy) return;
-    status("Listening");
-    try {
-      rec.start();
-    } catch {
-      stop();
-      fail("Could not start your microphone. Check permissions and retry.");
-    }
-  };
-  const resume = () => {
-    busy = false;
-    clearTimeout(timer);
-    timer = window.setTimeout(listen, 300);
-  };
-  const speak = (text: string) => {
+  function resume() {
+    if (!closed) timer = window.setTimeout(input.listen, 250);
+  }
+  function speak(text: string) {
     if (closed) return;
-    busy = true;
-    rec.abort();
+    clearTimeout(timer);
+    input.pause();
     status("Speaking");
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = "en-IN";
-    utterance.onend = resume;
-    utterance.onerror = resume;
-    window.speechSynthesis.speak(utterance);
-  };
-  rec.onend = () => {
-    if (!busy && !closed) resume();
-  };
-  rec.onerror = (e) => {
-    if (!closed && !["aborted", "no-speech"].includes(e.error)) {
-      stop();
-      fail(
-        "Speech recognition failed (" +
-          e.error +
-          "). Check microphone permission and connectivity.",
-      );
-    }
-  };
-  rec.onresult = async (e) => {
-    if (closed) return;
-    busy = true;
+    output.play(text, resume, input.local);
+  }
+  async function submit(text: string) {
+    input.pause();
     status("Thinking");
-    const data = await send(e.results[0][0].transcript);
+    const data = await send(spokenNumbers(text));
     if (closed) return;
     const entry = data?.messages.at(-1);
-    if (entry?.role === "assistant") {
-      const options = entry.details.options ?? [];
-      speak(
-        entry.text +
-          (options[0]?.startsWith("#")
-            ? " Say your order number. " +
-              options.join(", ").replaceAll("#", "")
-            : options[0]?.includes(" IST")
-              ? " " +
-                options.map((s, i) => "Option " + (i + 1) + ", " + s).join(". ")
-              : ""),
-      );
-    } else resume();
-  };
-  listen();
-  return { stop, speak };
+    if (entry?.role === "assistant") speak(readReply(entry));
+    else resume();
+  }
+  function stop() {
+    closed = true;
+    clearTimeout(timer);
+    input.stop();
+    output.stop();
+  }
+  speak("Hi, I’m Nova. How can I help you?");
+  return { stop, speak, switchToDevice: input.switchToDevice };
 }
 
 export async function liveVoice(
